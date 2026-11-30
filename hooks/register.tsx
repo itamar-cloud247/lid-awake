@@ -3,7 +3,7 @@ import type { EngineInterface as Engine, Register } from 'claude-code'
 
 import type { LidState } from '../types'
 
-// A small chip beside the model picker (its color says the state, a click turns it on or off) and a "Lid closed"
+// A small chip beside the model picker (its color says the state; a click opens the pane to pick how long, or turns it off when on) and a "Lid closed"
 // pane with the details (`/lid-awake`). Both run the lid-awake.sh that ships beside this mod: `state` every 30 s, and
 // `on --gui` / `off --gui` on a press. The mod itself runs nothing as root, and since 0.5.0 neither does the script:
 // the root step is the root-owned lid-awake-guard, run through a passwordless sudo rule (`lid-awake.sh helper install`). Labels in English or Hebrew: the
@@ -46,7 +46,7 @@ const TEXT = {
     hoursShort: (h: number) => `${h}h`,
     custom: 'Other (hours, 0.5–72; 1.5 = an hour and a half)',
     badHours: 'Hours: 0.5 to 72, in half hours (1.5 = an hour and a half)',
-    chipDefault: (h: number) => `A click on the chip beside the model picker turns it on for ${h}h (the hours option).`,
+    chipDefault: (h: number) => `Your usual duration is ${h}h (the hours option). A click on the chip opens this pane; when on, it turns it off.`,
   },
   he: {
     title: 'מכסה סגור',
@@ -78,7 +78,7 @@ const TEXT = {
     hoursShort: (h: number) => `${h} ש'`,
     custom: 'אחר (שעות, 0.5–72; 1.5 = שעה וחצי)',
     badHours: 'שעות: 0.5 עד 72, בחצאי שעה (1.5 = שעה וחצי)',
-    chipDefault: (h: number) => `לחיצה על התווית ליד בחירת המודל מפעילה ל-${h} שעות (ההגדרה hours).`,
+    chipDefault: (h: number) => `משך הזמן הקבוע שלך: ${h} שעות (ההגדרה hours). לחיצה על התווית פותחת את החלונית, וכשהוא פעיל היא מכבה.`,
   },
 }
 type Strings = (typeof TEXT)['en']
@@ -143,11 +143,22 @@ async function toggle($: Engine, t: Strings, hours: number): Promise<void> {
   }
 }
 
+// 30/11/2026 (Itamar: "שאם אני לוחץ על הlid-awake ... זה פותח את הפנאל בצד לבחירה של זמן ושלא יפעיל אוטומטית
+// מלחיצה אחת 12 שעות"): off, the chip opens the pane to pick how long; on (or left on), one click still turns it
+// off, since ending it needs no choice.
+async function press($: Engine, t: Strings, hours: number): Promise<void> {
+  const cur = await read($, lid)
+  if (cur.busy || cur.failed || !cur.hasLid) return
+  if (cur.on || cur.sleepDisabled) return toggle($, t, hours)
+  await refresh($)
+  await $.ui.open({ id: PANE, title: t.title })
+}
+
 export const register: Register = (on, options) => {
   const isHe = options.language === 'he'
   const t: Strings = isHe ? TEXT.he : TEXT.en
   const rtl = (s: string) => (isHe ? `${RTL_START}${s}${RTL_END}` : s)
-  const hours = asHours(options.hours) ?? 12 // what a click on the chip turns it on for
+  const hours = asHours(options.hours) ?? 12 // the duration marked first in the pane
 
   on('session.start', async ($, e, next) => {
     await $.command.register({ name: 'lid-awake', description: t.command })
@@ -173,7 +184,7 @@ export const register: Register = (on, options) => {
     const c = chip(t, l)
     return (
       <Box flexDirection="row" gap={1} alignItems="center">
-        <Button key="lid-chip" plain onPress={() => void toggle($, t, hours)}>
+        <Button key="lid-chip" plain onPress={() => void press($, t, hours)}>
           {/* the desktop draws any button here as a compact pill of its own size; tried 04/11: no plain, a larger text and padding all leave it the same or cut it to "…" */}
           <Text size="body" color={c.color} dimColor={!c.color}>{rtl(c.text)}</Text>
         </Button>

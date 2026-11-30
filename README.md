@@ -36,7 +36,7 @@ chmod +x lid-awake.sh
 
 ### As a Claude mod (one small chip)
 
-The repository is also a Claude Code plugin. It puts a small chip beside the model picker, colored by state, and one click turns it on or off:
+The repository is also a Claude Code plugin. It puts a small chip beside the model picker, colored by state. When off, a click opens the pane to pick how long (nothing turns on by itself); when on, a click turns it off:
 
 | Chip | Meaning |
 |---|---|
@@ -44,7 +44,7 @@ The repository is also a Claude Code plugin. It puts a small chip beside the mod
 | `☀ Awake until 06:13` (green) | On, until that time. |
 | `⚠ Sleep disabled` (red) | `SleepDisabled` was left on by a restart or crash. A click resets it. |
 
-**How long:** a click on the chip turns it on for the `hours` option (12 by default; 0.5 to 72, in half hours: 1.5 is an hour and a half). `/lid-awake` opens a pane with the details, quick choices (1, 2, 4, 8, 12, 24 hours) and a field for any other duration (for example 1.5). The mod runs the bundled `lid-awake.sh` (`state` every 30s, `on --gui` / `off --gui` on a click). Nothing asks for a password: the root step is the installed helper. The mod itself runs nothing as root. The labels are in English or Hebrew: the `language` option (`en` or `he`).
+**How long:** a click on the chip (or `/lid-awake`) opens a pane with the details, quick choices (1, 2, 4, 8, 12, 24 hours) and a field for any other duration (for example 1.5). The `hours` option (12 by default; 0.5 to 72, in half hours) is the choice marked first. Before 0.6.0 one click turned it on for `hours` at once. The mod runs the bundled `lid-awake.sh` (`state` every 30s, `on --gui` when a duration is picked, `off --gui` on a click when on). Nothing asks for a password: the root step is the installed helper. The mod itself runs nothing as root. The labels are in English or Hebrew: the `language` option (`en` or `he`).
 
 ```
 /plugin install lid-awake --marketplace itamar-cloud247/lid-awake
@@ -161,7 +161,7 @@ This is Apple's own mechanism (macOS 14 and later; `sudo_local` survives macOS u
 You are installing this mod for the person who gave you this repository's link. Take `<owner>/<repo>` from that link.
 
 1. **Check the Mac.** `uname -s` must print `Darwin`, and `ioreg -r -k AppleClamshellState -d 1 | grep -q AppleClamshellState` must succeed (a MacBook). Otherwise tell the person it does not fit (see [Requirements](#requirements)) and stop.
-2. **Tell them, and ask.** In a few lines: a chip beside the model picker keeps the Mac awake with the lid closed, on battery too, until they turn it off. It ends by itself at the end time (12h), at 15% battery, or on heavy heat. It needs a one-time `helper install` in a terminal (sudo); after that no turn-on asks for anything. Mention the two main [Risks](#risks): an awake, locked Mac keeps its FileVault keys in memory, and heat in a closed bag. Ask which language they want (`en` or `he`), how many hours a click should keep it awake (0.5 to 72 in half hours, e.g. 1.5, 12 if they have no preference; they can pick another duration each time from `/lid-awake`), and whether to install. Install nothing without their yes.
+2. **Tell them, and ask.** In a few lines: a chip beside the model picker keeps the Mac awake with the lid closed, on battery too, until they turn it off. It ends by itself at the end time (12h), at 15% battery, or on heavy heat. It needs a one-time `helper install` in a terminal (sudo); after that no turn-on asks for anything. Mention the two main [Risks](#risks): an awake, locked Mac keeps its FileVault keys in memory, and heat in a closed bag. Ask which language they want (`en` or `he`), which duration to mark first in the pane (0.5 to 72 in half hours, e.g. 1.5, 12 if they have no preference; they pick the duration each time they turn it on), and whether to install. Install nothing without their yes.
 3. **Install.** `claude plugin install lid-awake --marketplace <owner>/<repo> --config language=<en|he> --config hours=<0.5-72>`. If `claude` is not on the PATH (as in some desktop app sessions), give them the steps instead: **+** next to the prompt box, **Plugins**, **Add marketplace** with `<owner>/<repo>`, **Add plugin** `lid-awake`, then `/plugin configure lid-awake@lid-awake` for the language and the hours.
 4. **Check it.** `claude plugin list` shows `lid-awake@lid-awake` enabled. Tell them to run `/reload-plugins` (or open a new session), and that the chip `☾ Lid: sleep` appears beside the model picker.
 5. **Do not** run `sudo`, `helper install` or `boot-reset` for them, and do not edit `/etc/pam.d` or sudoers. Installing the root helper is theirs to do in a terminal, once. Point them to `boot-reset` in [Risks](#risks) if they want a reset at every boot. That one they run themselves.
@@ -207,8 +207,8 @@ MIT. See [LICENSE](LICENSE).
 
 - `on --ac-only`: בלי sudo. מחזיק רק כשהמחשב מחובר לחשמל.
 - `helper install`: פעם אחת בטרמינל (sudo). מתקין את רכיב ה-root וכלל sudo צר, ומאז lid-awake לא מבקש סיסמה. `--gui` נשאר רק לתאימות, ולא עושה כלום.
-- **כמוד ל-Claude:** ה-repo הוא גם תוסף. הוא מוסיף תווית קטנה ליד בחירת המודל, וצבע התווית מראה את המצב: אפור כשכבוי, ירוק עם שעת הסיום כשפעיל, ואדום כשנשאר דלוק. לחיצה אחת מדליקה או מכבה, ו-`/lid-awake` פותח חלונית עם הפרטים. השפה נקבעת בהגדרה `language` (‏`en` או `he`). התקנה: `/plugin install lid-awake --marketplace itamar-cloud247/lid-awake`. המוד עצמו לא מריץ כלום כ-root.
-- **לכמה זמן:** לחיצה על התווית מפעילה לפי ההגדרה `hours`. ברירת המחדל היא 12 שעות, ואפשר לבחור מ-0.5 עד 72, בחצאי שעה (1.5 זה שעה וחצי). ב-`/lid-awake` יש בחירה מהירה (1, 2, 4, 8, 12 או 24 שעות) ושדה לכל משך אחר, למשל 1.5.
+- **כמוד ל-Claude:** ה-repo הוא גם תוסף. הוא מוסיף תווית קטנה ליד בחירת המודל, וצבע התווית מראה את המצב: אפור כשכבוי, ירוק עם שעת הסיום כשפעיל, ואדום כשנשאר דלוק. כשהוא כבוי, לחיצה על התווית פותחת חלונית לבחירת משך הזמן, ושום דבר לא נדלק לבד. כשהוא פעיל, לחיצה מכבה. גם `/lid-awake` פותח את החלונית. השפה נקבעת בהגדרה `language` (‏`en` או `he`). התקנה: `/plugin install lid-awake --marketplace itamar-cloud247/lid-awake`. המוד עצמו לא מריץ כלום כ-root.
+- **לכמה זמן:** בוחרים בחלונית: בחירה מהירה (1, 2, 4, 8, 12 או 24 שעות) או שדה לכל משך אחר, למשל 1.5. ההגדרה `hours` (ברירת מחדל 12, מ-0.5 עד 72 בחצאי שעה) קובעת איזו בחירה מסומנת ראשונה. עד גרסה 0.6.0 לחיצה אחת הדליקה מיד ל-`hours` שעות.
 - **התקנה דרך Claude:** נותנים ל-Claude את הקישור ל-repo ואומרים לו: "תתקין לי את המוד lid-awake מהקישור הזה". הוא בודק שהמחשב מתאים, מסביר מה המוד עושה, ושואל באיזו שפה ולכמה שעות. הוא מתקין רק אחרי אישור. אם Touch ID לא מופעל ל-sudo, הוא נותן את הפקודה להפעלה, אבל לא מריץ אותה בעצמו. את `helper install` (פעם אחת, עם sudo) מריצים בעצמכם בטרמינל. אחר כך אין אישור בהדלקה.
 - **Touch ID:** הכלי משתמש ב-Touch ID מעצמו בכל Mac שבו Touch ID מופעל ל-sudo. בכל Mac אחר נפתח חלון הסיסמה. כדי להפעיל, מריצים פעם אחת בטרמינל `sed 's/^#auth/auth/' /etc/pam.d/sudo_local.template | sudo tee /etc/pam.d/sudo_local`. זה חל על **כל** פקודת sudo ב-Mac, לא רק על הכלי. ביטול: `sudo rm /etc/pam.d/sudo_local`.
 - **דרישות:**

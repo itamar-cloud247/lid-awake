@@ -1,7 +1,7 @@
 {
   "name": "lid-awake",
-  "version": "0.5.0",
-  "description": "Keep a MacBook awake with the lid closed, on battery too: a small colored chip beside the model picker (one click on/off) and a details pane, running the bundled lid-awake.sh. English or Hebrew labels.",
+  "version": "0.6.0",
+  "description": "Keep a MacBook awake with the lid closed, on battery too: a small colored chip beside the model picker (a click opens the pane to pick how long; one click turns it off) and a details pane, running the bundled lid-awake.sh. English or Hebrew labels.",
   "types": "./types/index.d.ts",
   "userConfig": {
     "language": {
@@ -17,7 +17,7 @@
     "hours": {
       "type": "number",
       "title": "Default hours",
-      "description": "How long a click on the chip keeps the Mac awake: 0.5 to 72 hours, in half hours (1.5 = an hour and a half; 12 by default). The pane (/lid-awake) offers other durations and any custom one.",
+      "description": "The duration marked first in the pane: 0.5 to 72 hours, in half hours (1.5 = an hour and a half; 12 by default). A click on the chip opens the pane to pick it or any other duration.",
       "default": 12
     }
   }

@@ -19,11 +19,14 @@ const PANE = {
 const onArgs = (runs: string[][]) => runs.map(a => a.slice(3)).find(a => a[0] === 'on')
 
 // Stands for the engine beneath the mod: lid-awake.sh `state` answers `answer` (exit `code`), other runs succeed.
-function engine(on: Parameters<TestBody>[1], answer: string, runs: string[][] = [], code = 0) {
+function engine(on: Parameters<TestBody>[1], answer: string, runs: string[][] = [], code = 0, opened: string[] = []) {
   on('clock.every', () => ({ value: undefined }))
   on('ui.toast', () => ({ value: undefined }))
   on('command.register', () => ({ value: { command: 'lid-awake' } }))
-  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('ui.open', (_, e) => {
+    opened.push(e.id)
+    return { value: { isPlaced: true } }
+  })
   on('process.run', (_, e) => {
     runs.push([...e.argv])
     const isState = e.argv.at(-1) === 'state'
@@ -77,14 +80,28 @@ for (const surface of ['desktop', 'terminal'] as const) {
     await up.unmount()
   })
 
-  test(`${surface}: chip when off, and a click`, async ($, on) => {
+  test(`${surface}: chip when off, a click opens the pane and turns nothing on`, async ($, on) => {
     const runs: string[][] = []
-    engine(on, 'off 0 - -\n', runs)
+    const opened: string[] = []
+    engine(on, 'off 0 - -\n', runs, 0, opened)
     await $.session.start({ cwd: '/', surface, isInteractive: true })
     const ui = await $.ui.mount({ plugin: 'lid-awake', surface, component: 'SessionMode', props: { modes: [] } })
     expect((await ui.find({ type: 'Text', text: /Lid/ }))?.text).toContain('☾ Lid: sleep')
     await ui.press({ key: 'lid-chip' })
-    expect(onArgs(runs)).toEqual(['on', '--gui', '--hours', '12'])
+    expect(opened).toEqual(['lid-awake'])
+    expect(onArgs(runs)).toBeUndefined()
+    await ui.unmount()
+  })
+
+  test(`${surface}: chip when on, a click turns it off`, async ($, on) => {
+    const runs: string[][] = []
+    const opened: string[] = []
+    engine(on, 'on 1 06:13 full\n', runs, 0, opened)
+    await $.session.start({ cwd: '/', surface, isInteractive: true })
+    const ui = await $.ui.mount({ plugin: 'lid-awake', surface, component: 'SessionMode', props: { modes: [] } })
+    await ui.press({ key: 'lid-chip' })
+    expect(runs.some(a => a[3] === 'off')).toBe(true)
+    expect(opened).toEqual([])
     await ui.unmount()
   })
 
@@ -121,13 +138,13 @@ test('no chip on a Mac with no lid, and a press does nothing', async ($, on) => 
   expect(onArgs(runs)).toBeUndefined()
 })
 
-test('the hours option sets what the chip turns it on for', { options: { hours: 3 } }, async ($, on) => {
+test('the hours option is the duration the pane marks first', { options: { hours: 4 } }, async ($, on) => {
   const runs: string[][] = []
   engine(on, 'off 0 - - lid\n', runs)
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
-  const ui = await $.ui.mount({ plugin: 'lid-awake', surface: 'desktop', component: 'SessionMode', props: { modes: [] } })
-  await ui.press({ key: 'lid-chip' })
-  expect(onArgs(runs)).toEqual(['on', '--gui', '--hours', '3'])
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect((await ui.find({ type: 'Text', text: /usual duration/ }))?.text).toContain('4h')
+  expect(onArgs(runs)).toBeUndefined()
   await ui.unmount()
 })
 
@@ -152,11 +169,9 @@ test('pane: a quick duration, a custom one, and a bad one', async ($, on) => {
 })
 
 test('the hours option takes half hours', { options: { hours: 0.5 } }, async ($, on) => {
-  const runs: string[][] = []
-  engine(on, 'off 0 - - lid\n', runs)
+  engine(on, 'off 0 - - lid\n')
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
-  const ui = await $.ui.mount({ plugin: 'lid-awake', surface: 'desktop', component: 'SessionMode', props: { modes: [] } })
-  await ui.press({ key: 'lid-chip' })
-  expect(onArgs(runs)).toEqual(['on', '--gui', '--hours', '0.5'])
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect((await ui.find({ type: 'Text', text: /usual duration/ }))?.text).toContain('0.5h')
   await ui.unmount()
 })
